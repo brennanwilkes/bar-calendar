@@ -8,6 +8,9 @@ import ReactPlayer from 'react-player';
 const rand = [1, 0, 1, 1, 1, 0, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 0, 1, 1, 0, 0, 1, 1, 0];
 let recipes = original.sort((a,b) => a.sort - b.sort);
 
+// In `pnpm dev`, pretend it's Dec 25 so every tile is open. Production builds use the real date.
+const today = () => import.meta.env.DEV ? new Date(new Date().getFullYear(), 11, 25) : new Date();
+
 const Tile = (props) => {
 
 	const [isOpen, setIsOpen] = useState(props.isOpen);
@@ -17,7 +20,7 @@ const Tile = (props) => {
 			if(isOpen && props.onClick && isOpen){
 				props.onClick(props.day);
 			}
-			else if(props.day === (new Date().getDate() - 1)){
+			else if(props.day === (today().getDate() - 1)){
 				if(props.onClick && !isOpen){
 					props.onClick(-1);
 				}
@@ -40,6 +43,16 @@ recipes.map(r => r.ingredients).flat().forEach((ingredient, i) => {
 	}
 	ingredients[ingredient.n] += (ingredient.oz ?? 0);
 });
+
+// Shopping list sections. Anything that isn't a base spirit or clearly non-alcoholic
+// (vermouth, amaro, port, falernum...) lands under "Liqueurs & Modifiers".
+// Bitters are left off the shopping list (they still show in each recipe).
+const SECTIONS = ["Spirits", "Liqueurs & Modifiers", "Non-Alcoholic"];
+function category(name) {
+	if (/\b(Rum|Whisky|Whiskey|Bourbon|Scotch|Gin|Tequila|Mezcal|Cognac|Brandy|Vodka|Absinthe)\b/i.test(name)) return "Spirits";
+	if (/(Juice|Syrup|Orgeat|Grenadine|Cream|Egg|Water|Ginger Beer|Espresso|Coffee$|^(Lime|Lemon|Orange|Mint|Salt|Nutmeg)$)/i.test(name)) return "Non-Alcoholic";
+	return "Liqueurs & Modifiers";
+}
 
 function toFraction(amount) {
     const whole = Math.floor(amount);
@@ -95,7 +108,7 @@ function App() {
 						{recipe.ingredients.map((i,j) => (
 							<div className="item" key={j}>
 								<span className="qty">{i.oz ? `${toFraction(i.oz)} oz` : ""}</span>
-								<span>{i.n}{i.annotation && <span className="hint"> {i.annotation}</span>}</span>
+								<span>{i.n}{i.annotation && <span className="hint brand">({i.annotation})</span>}</span>
 							</div>
 						))}
 					</div>
@@ -104,7 +117,7 @@ function App() {
 			<div className="grid">
 				{recipes.map((recipe,day) => {
 
-					const isOpen = (new Date().getMonth() === 11) && (day <= (new Date().getDate() - 2));
+					const isOpen = (today().getMonth() === 11) && (day <= (today().getDate() - 2));
 					// const isOpen = true;
 
 					return <Tile isOpen={isOpen} recipe={recipe} day={day} key={day} onClick={(date) => {
@@ -120,20 +133,25 @@ function App() {
 			</div>
 			<div className="text">
 				<h1>
-					Wilkes Family Advent Calendar 2024
+					Wilkes Family Advent Calendar 2026
 				</h1>
 				<div className="shopping">
-					{Object.keys(ingredients).sort((a,b) => ingredients[b] - ingredients[a]).map((ingredient, i) => {
-						const oz = ingredients[ingredient];
-						const fresh = !oz && ingredient.match(/^(Grapefruit|Strawberry|Lemon|Lime|Mint|Cucumber|Orange|Cream|Vanilla Ice Cream|Salt|Egg White|Nutmeg)$/i);
-						const days = fresh && recipes.map((_,i) => i).filter(i => recipes[i].ingredients.some(ing => ing.n === ingredient)).map(i => i+1).join(", ");
-						return (
-							<div className="item" key={i}>
-								<span className="qty">{oz > 0 ? `${toFraction(oz)} oz` : fresh && <span className="hint">Dec {days}</span>}</span>
-								<span>{ingredient}</span>
-							</div>
-						)
-					})}
+					{SECTIONS.map(section => (
+						<div className="shop-section" key={section}>
+							<div className="label">{section}</div>
+							{Object.keys(ingredients).filter(i => category(i) === section && !/Bitters$/i.test(i)).sort((a,b) => ingredients[b] - ingredients[a]).map((ingredient, i) => {
+								const oz = ingredients[ingredient];
+								const fresh = !oz && ingredient.match(/^(Grapefruit|Strawberry|Lemon|Lime|Mint|Cucumber|Orange|Cream|Vanilla Ice Cream|Salt|Egg White|Nutmeg|Espresso|Ginger Beer)$/i);
+								const days = fresh && recipes.map((_,i) => i).filter(i => recipes[i].ingredients.some(ing => ing.n === ingredient)).map(i => i+1).join(", ");
+								return (
+									<div className="item" key={i}>
+										<span className="qty">{oz > 0 ? `${toFraction(oz)} oz` : fresh && <span className="hint">Dec {days}</span>}</span>
+										<span>{ingredient}</span>
+									</div>
+								)
+							})}
+						</div>
+					))}
 				</div>
 			</div>
 		</div>

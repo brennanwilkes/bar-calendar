@@ -160,8 +160,6 @@ html, body {
 
 .text {
 	align-self: stretch;
-	max-height: calc(100vh - 2 * var(--pad));
-	overflow-y: auto;
 	padding: 1.75rem 2rem 2rem;
 	background: var(--surface);
 	border: 1px solid var(--edge);
@@ -210,6 +208,28 @@ html, body {
 .hint {
 	font-size: 0.85em;
 	color: var(--ink-muted);
+}
+
+/* Shopping list sections: one column each on desktop */
+.shop-section + .shop-section {
+	break-before: column;
+}
+
+.shop-section .label {
+	margin-bottom: 0.4rem;
+	padding-bottom: 0.3rem;
+	border-bottom: 1px solid var(--edge);
+	font-size: 0.8rem;
+	font-weight: 700;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	color: var(--ink-muted);
+	break-after: avoid;
+}
+
+/* Brand names sit on their own line under the ingredient, e.g. "(R&B 13yr Jamaica)" */
+.brand {
+	display: block;
 }
 
 /* Fresh-produce dates sit in the amount column */
@@ -366,6 +386,11 @@ html, body {
 	.shopping {
 		column-count: auto;
 		column-width: 13rem;
+	}
+
+	.shop-section + .shop-section {
+		break-before: auto;
+		margin-top: 1rem;
 	}
 
 	#title {
